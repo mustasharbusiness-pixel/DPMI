@@ -33,6 +33,9 @@ create policy "deposits_select_own" on public.deposit_requests
 create policy "deposits_insert_own" on public.deposit_requests
   for insert with check (investor_id = auth.uid());
 
+drop function if exists public.approve_deposit_request(uuid);
+drop function if exists public.reject_deposit_request(uuid, text);
+
 -- Approve a deposit: credit investor ledger as capital increase
 create or replace function public.approve_deposit_request(
   p_deposit_id uuid

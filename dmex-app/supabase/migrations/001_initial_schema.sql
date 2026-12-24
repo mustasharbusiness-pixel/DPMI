@@ -239,7 +239,13 @@ create policy "withdrawals_insert_own" on public.withdrawal_requests
 
 -- ---------------------------------------------------------------------------
 -- 4. RPC functions
+--    Drop first so the migration can be re-run cleanly if signatures change.
 -- ---------------------------------------------------------------------------
+
+drop function if exists public.submit_withdrawal_request(text, numeric, text, text);
+drop function if exists public.start_operation(uuid);
+drop function if exists public.close_operation(uuid, numeric);
+drop function if exists public.approve_operation_profits(uuid);
 
 -- Submit a withdrawal request and reserve the amount
 create or replace function public.submit_withdrawal_request(
@@ -355,16 +361,6 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 5. Seed data (optional)
--- ---------------------------------------------------------------------------
-
-insert into public.assets (code, name, unit, is_active) values
-  ('XAU', 'Gold', 'grams', true),
-  ('XAG', 'Silver', 'kg', true),
-  ('USD', 'US Dollar', 'USD', true),
-  ('IQD', 'Iraqi Dinar', 'IQD', true)
-on conflict (code) do nothing;
-
--- ---------------------------------------------------------------------------
--- Done
+-- 5. Note: assets table already exists with its own data and constraints.
+-- Do not force seed data here. Check existing assets in your Supabase project.
 -- ---------------------------------------------------------------------------
