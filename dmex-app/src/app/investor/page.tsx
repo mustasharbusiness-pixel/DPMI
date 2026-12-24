@@ -225,9 +225,17 @@ export default function InvestorPage() {
             <h1 className="text-2xl font-bold text-[#d4b46a]">DMEX</h1>
             <p className="text-slate-300">{name}</p>
           </div>
-          <button onClick={logout} className="rounded-lg border border-slate-600 px-4 py-2 text-sm">
-            Sign out
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => router.push('/investor/deposit')}
+              className="rounded-lg border border-[#c5a45e]/40 px-4 py-2 text-sm text-[#d4b46a] hover:bg-[#10243b]"
+            >
+              Deposit
+            </button>
+            <button onClick={logout} className="rounded-lg border border-slate-600 px-4 py-2 text-sm">
+              Sign out
+            </button>
+          </div>
         </header>
 
         {error ? <p className="mt-8 rounded-lg bg-red-950/60 p-4 text-red-300">{error}</p> : null}

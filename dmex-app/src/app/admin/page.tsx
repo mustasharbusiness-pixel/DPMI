@@ -285,6 +285,21 @@ export default function AdminDashboard() {
             Manage investor capital, record operations, monitor hedging positions, review profit
             allocations and control withdrawal requests.
           </p>
+
+          <div className="mt-4 flex gap-3">
+            <button
+              onClick={() => router.push('/admin/deposits')}
+              className="rounded-lg border border-[#c5a45e]/40 px-5 py-3 text-sm text-[#d4b46a] hover:bg-[#10243b]"
+            >
+              Review Deposit Requests
+            </button>
+            <button
+              onClick={() => router.push('/admin/withdrawals')}
+              className="rounded-lg border border-[#c5a45e]/40 px-5 py-3 text-sm text-[#d4b46a] hover:bg-[#10243b]"
+            >
+              Review Withdrawal Requests
+            </button>
+          </div>
         </div>
       </section>
     </main>
