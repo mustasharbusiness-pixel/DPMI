@@ -75,15 +75,23 @@ export default function InvestorPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    let active = true
+
     async function load() {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      if (!user) return router.replace('/')
+      if (!active) return
+      if (!user) {
+        router.replace('/')
+        return
+      }
 
       setDate(day(new Date()))
 
       const profile = await supabase.from('profiles').select('full_name').eq('id', user.id).single()
+
+      if (!active) return
 
       const rows: Entry[] = []
       for (let from = 0; ; from += 1000) {
@@ -123,6 +131,7 @@ export default function InvestorPage() {
         .eq('investor_id', user.id)
         .order('created_at', { ascending: false })
 
+      if (!active) return
       if (profile.error || requests.error) {
         setError('Could not load your account. Refresh the page to try again.')
       }
@@ -133,7 +142,12 @@ export default function InvestorPage() {
       setOperationHistory(relatedOperations)
       setLoading(false)
     }
+
     void load()
+
+    return () => {
+      active = false
+    }
   }, [router])
 
   const reserved = (code: string, type: string) =>

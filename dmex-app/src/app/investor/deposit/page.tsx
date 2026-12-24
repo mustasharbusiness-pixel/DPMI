@@ -96,6 +96,13 @@ export default function InvestorDepositPage() {
     setError('')
     setMessage('')
 
+    const amountValue = Number(amount)
+    if (!amountValue || amountValue <= 0) {
+      setError('Please enter a valid amount greater than 0.')
+      setBusy(false)
+      return
+    }
+
     const {
       data: { user },
     } = await supabase.auth.getUser()

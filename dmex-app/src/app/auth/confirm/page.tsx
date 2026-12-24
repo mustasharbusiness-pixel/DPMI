@@ -83,7 +83,21 @@ export default function ConfirmInvitationPage() {
       return
     }
 
-    router.replace('/investor')
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+      router.replace(profile?.role === 'admin' ? '/admin' : '/investor')
+    } else {
+      router.replace('/investor')
+    }
   }
 
   return (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
@@ -22,8 +22,10 @@ export default function InvestorsPage() {
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function loadInvestors() {
-    const { data: { user } } = await supabase.auth.getUser()
+  const loadInvestors = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
 
     if (!user) {
       router.replace('/')
@@ -55,47 +57,14 @@ export default function InvestorsPage() {
     }
 
     setLoading(false)
-  }
+  }, [router])
 
   useEffect(() => {
     let active = true
 
     async function init() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
       if (!active) return
-      if (!user) {
-        router.replace('/')
-        return
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single()
-
-      if (!active) return
-      if (profileError || profile?.role !== 'admin') {
-        router.replace('/')
-        return
-      }
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, role, is_active, created_at')
-        .eq('role', 'investor')
-        .order('created_at', { ascending: false })
-
-      if (!active) return
-      if (error) {
-        setError(error.message)
-      } else {
-        setInvestors(data || [])
-        setError('')
-      }
-      setLoading(false)
+      await loadInvestors()
     }
 
     void init()
@@ -103,7 +72,7 @@ export default function InvestorsPage() {
     return () => {
       active = false
     }
-  }, [router])
+  }, [router, loadInvestors])
 
   async function sendInvitation(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

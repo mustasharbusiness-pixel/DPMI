@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
@@ -23,7 +23,7 @@ export default function AdminAssetsPage() {
   const [name, setName] = useState('')
   const [unit, setUnit] = useState('')
 
-  async function loadAssets() {
+  const loadAssets = useCallback(async () => {
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -55,46 +55,14 @@ export default function AdminAssetsPage() {
       setError('')
     }
     setLoading(false)
-  }
+  }, [router])
 
   useEffect(() => {
     let active = true
 
     async function init() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
       if (!active) return
-      if (!user) {
-        router.replace('/')
-        return
-      }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role, is_active')
-        .eq('id', user.id)
-        .single()
-
-      if (!active) return
-      if (profile?.role !== 'admin' || profile.is_active === false) {
-        router.replace('/')
-        return
-      }
-
-      const { data, error: queryError } = await supabase
-        .from('assets')
-        .select('code, name, unit, is_active, created_at')
-        .order('code')
-
-      if (!active) return
-      if (queryError) {
-        setError(queryError.message)
-      } else {
-        setAssets((data as Asset[]) || [])
-        setError('')
-      }
-      setLoading(false)
+      await loadAssets()
     }
 
     void init()
@@ -102,7 +70,7 @@ export default function AdminAssetsPage() {
     return () => {
       active = false
     }
-  }, [router])
+  }, [router, loadAssets])
 
   async function addAsset(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

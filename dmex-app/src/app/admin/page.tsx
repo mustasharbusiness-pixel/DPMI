@@ -26,9 +26,7 @@ export default function AdminDashboard() {
   const [counts, setCounts] = useState(initialCounts)
   const [error, setError] = useState('')
 
-  const loadDashboard = useCallback(async () => {
-    setError('')
-
+  const refreshData = useCallback(async () => {
     const {
       data: { user },
       error: authError,
@@ -97,72 +95,8 @@ export default function AdminDashboard() {
     let active = true
 
     async function init() {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser()
       if (!active) return
-
-      if (authError || !user) {
-        router.replace('/')
-        return
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role, is_active')
-        .eq('id', user.id)
-        .single()
-
-      if (!active) return
-      if (profileError || profile?.role !== 'admin' || profile?.is_active !== true) {
-        router.replace('/')
-        return
-      }
-
-      setEmail(user.email || '')
-
-      const [investorsResult, assetsResult, operationsResult, withdrawalsResult] =
-        await Promise.all([
-          supabase
-            .from('profiles')
-            .select('id', { count: 'exact', head: true })
-            .eq('role', 'investor')
-            .eq('is_active', true),
-
-          supabase
-            .from('assets')
-            .select('code', { count: 'exact', head: true })
-            .eq('is_active', true),
-
-          supabase.from('operations').select('id', { count: 'exact', head: true }),
-
-          supabase
-            .from('withdrawal_requests')
-            .select('id', { count: 'exact', head: true })
-            .eq('status', 'pending'),
-        ])
-
-      if (!active) return
-
-      const queryError =
-        investorsResult.error ||
-        assetsResult.error ||
-        operationsResult.error ||
-        withdrawalsResult.error
-
-      if (queryError) {
-        setError(queryError.message)
-      }
-
-      setCounts({
-        investors: investorsResult.count ?? 0,
-        assets: assetsResult.count ?? 0,
-        operations: operationsResult.count ?? 0,
-        pendingWithdrawals: withdrawalsResult.count ?? 0,
-      })
-
-      setLoading(false)
+      await refreshData()
     }
 
     void init()
@@ -170,7 +104,7 @@ export default function AdminDashboard() {
     return () => {
       active = false
     }
-  }, [router])
+  }, [router, refreshData])
 
   async function logout() {
     await supabase.auth.signOut()
@@ -247,7 +181,7 @@ export default function AdminDashboard() {
           </div>
 
           <button
-            onClick={loadDashboard}
+            onClick={refreshData}
             className="rounded-lg border border-[#c5a45e]/40 px-4 py-2 text-sm text-[#d4b46a] hover:bg-[#10243b]"
           >
             Refresh Data
