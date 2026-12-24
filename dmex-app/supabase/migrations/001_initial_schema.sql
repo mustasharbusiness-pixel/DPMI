@@ -141,6 +141,37 @@ alter table public.profit_allocations enable row level security;
 alter table public.investor_asset_ledger enable row level security;
 alter table public.withdrawal_requests enable row level security;
 
+-- Drop existing policies so migration can be re-run cleanly
+drop policy if exists "profiles_select_all_admin" on public.profiles;
+drop policy if exists "profiles_select_self" on public.profiles;
+drop policy if exists "profiles_insert_self" on public.profiles;
+drop policy if exists "profiles_update_self" on public.profiles;
+
+drop policy if exists "assets_select_active" on public.assets;
+drop policy if exists "assets_manage_admin" on public.assets;
+
+drop policy if exists "operations_manage_admin" on public.operations;
+drop policy if exists "operations_select_investor_visible" on public.operations;
+
+drop policy if exists "operation_assets_manage_admin" on public.operation_assets;
+drop policy if exists "operation_assets_select_investor" on public.operation_assets;
+
+drop policy if exists "operation_expenses_manage_admin" on public.operation_expenses;
+drop policy if exists "operation_expenses_select_investor" on public.operation_expenses;
+
+drop policy if exists "snapshots_manage_admin" on public.operation_balance_snapshots;
+drop policy if exists "snapshots_select_own" on public.operation_balance_snapshots;
+
+drop policy if exists "allocations_manage_admin" on public.profit_allocations;
+drop policy if exists "allocations_select_own" on public.profit_allocations;
+
+drop policy if exists "ledger_manage_admin" on public.investor_asset_ledger;
+drop policy if exists "ledger_select_own" on public.investor_asset_ledger;
+
+drop policy if exists "withdrawals_manage_admin" on public.withdrawal_requests;
+drop policy if exists "withdrawals_select_own" on public.withdrawal_requests;
+drop policy if exists "withdrawals_insert_own" on public.withdrawal_requests;
+
 -- Profiles: admins see all; investors see only themselves
 create policy "profiles_select_all_admin" on public.profiles
   for select using (

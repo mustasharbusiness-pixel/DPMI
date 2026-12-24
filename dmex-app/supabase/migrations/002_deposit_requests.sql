@@ -23,6 +23,11 @@ create index if not exists idx_deposit_requests_status
 
 alter table public.deposit_requests enable row level security;
 
+-- Drop existing policies so migration can be re-run cleanly
+drop policy if exists "deposits_manage_admin" on public.deposit_requests;
+drop policy if exists "deposits_select_own" on public.deposit_requests;
+drop policy if exists "deposits_insert_own" on public.deposit_requests;
+
 -- Admins manage all; investors read and insert their own
 create policy "deposits_manage_admin" on public.deposit_requests
   for all using (
