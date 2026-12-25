@@ -110,23 +110,41 @@ export default function AdminWithdrawalsPage() {
     }
   }, [router])
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, decision: 'approved' | 'rejected', note = '') {
     setBusy(true)
     setError('')
     setMessage('')
-
-    const { error: updateError } = await supabase
-      .from('withdrawal_requests')
-      .update({ status, processed_at: new Date().toISOString() })
-      .eq('id', id)
-
-    if (updateError) {
-      setError(updateError.message)
-    } else {
-      setMessage(`Request marked as ${status}.`)
+    try {
+      const { error: rpcError } = await supabase.rpc('review_withdrawal_request', {
+        p_request_id: id,
+        p_decision: decision,
+        p_admin_note: note,
+      })
+      if (rpcError) throw rpcError
+      setMessage(decision === 'approved' ? 'Withdrawal approved. The amount remains reserved until payment.' : 'Withdrawal rejected. The reserved amount is released.')
       await loadWithdrawals()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to review withdrawal.')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
+  }
+
+  async function payWithdrawal(id: string) {
+    if (!window.confirm('Confirm that this withdrawal has actually been paid to the investor?')) return
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const { error: rpcError } = await supabase.rpc('pay_withdrawal_request', { p_request_id: id })
+      if (rpcError) throw rpcError
+      setMessage('Payment recorded and investor ledger debited.')
+      await loadWithdrawals()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to record withdrawal payment.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const visible = filter === 'all' ? withdrawals : withdrawals.filter((w) => w.status === filter)
@@ -138,7 +156,7 @@ export default function AdminWithdrawalsPage() {
       </button>
 
       <h1 className="text-3xl font-bold text-[#d4b46a]">Withdrawal Requests</h1>
-      <p className="mt-2 text-slate-400">Review and update investor withdrawal requests.</p>
+      <p className="mt-2 text-slate-400">Approve or reject requests, then record payment only after funds have actually been paid.</p>
 
       {error && <p className="mt-5 rounded-lg bg-red-950/60 p-3 text-red-300">{error}</p>}
       {message && <p className="mt-5 rounded-lg bg-emerald-950/50 p-3 text-emerald-300">{message}</p>}
@@ -187,18 +205,16 @@ export default function AdminWithdrawalsPage() {
                   <td className="p-4 capitalize">{w.status}</td>
                   <td className="p-4 text-slate-400">{w.investor_note || '-'}</td>
                   <td className="p-4">
-                    <select
-                      disabled={busy}
-                      value={w.status}
-                      onChange={(e) => updateStatus(w.id, e.target.value)}
-                      className="rounded-lg border border-slate-600 bg-[#071426] p-2 capitalize"
-                    >
-                      {statuses.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                    {w.status === 'pending' && (
+                      <div className="flex flex-col gap-2">
+                        <button disabled={busy} onClick={() => updateStatus(w.id, 'approved')} className="rounded-lg bg-[#d4b46a] px-3 py-2 text-xs font-semibold text-[#071426] disabled:opacity-50">Approve</button>
+                        <button disabled={busy} onClick={() => { const note = window.prompt('Rejection reason:'); if (note !== null) void updateStatus(w.id, 'rejected', note) }} className="rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-300 disabled:opacity-50">Reject</button>
+                      </div>
+                    )}
+                    {w.status === 'approved' && (
+                      <button disabled={busy} onClick={() => void payWithdrawal(w.id)} className="rounded-lg bg-[#d4b46a] px-3 py-2 text-xs font-semibold text-[#071426] disabled:opacity-50">Confirm payment</button>
+                    )}
+                    {['rejected','paid','completed','cancelled'].includes(w.status) && <span className="text-slate-400">Finalized</span>}
                   </td>
                 </tr>
               ))}
@@ -207,7 +223,7 @@ export default function AdminWithdrawalsPage() {
         )}
       </div>
       <p className="mt-4 text-xs text-slate-500">
-        Note: status changes here do not post ledger entries. Post withdrawals through the database workflow if balances must be deducted.
+        Approvals reserve the investor balance. Use Confirm payment only after the investor has actually received the funds; this posts the single ledger debit.
       </p>
     </main>
   )
