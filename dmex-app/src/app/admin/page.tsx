@@ -125,6 +125,12 @@ export default function AdminDashboard() {
       path: '/admin/assets',
     },
     {
+      title: 'Fund Management',
+      value: 'Open',
+      description: 'Fund balances and ledger entries',
+      path: '/admin/fund-assets',
+    },
+    {
       title: 'Operations',
       value: counts.operations,
       description: 'All recorded operations',
