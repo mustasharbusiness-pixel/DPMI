@@ -1,0 +1,37 @@
+name: DMEX app checks
+
+on:
+  push:
+    paths:
+      - 'dmex-app/**'
+      - '.github/workflows/dmex-checks.yml'
+  pull_request:
+    paths:
+      - 'dmex-app/**'
+      - '.github/workflows/dmex-checks.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dmex-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dmex-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build-only-placeholder-key
