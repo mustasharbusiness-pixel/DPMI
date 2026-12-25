@@ -40,15 +40,26 @@ export default function AdminFundAssetsPage() {
   const [message, setMessage] = useState('')
 
   const refresh = useCallback(async () => {
-    const [a, o, l] = await Promise.all([
+    const [a, o] = await Promise.all([
       supabase.from('assets').select('code,name,unit').order('code'),
       supabase.from('operations').select('id,operation_number,title,status').order('created_at', { ascending: false }),
-      supabase.from('fund_asset_ledger').select('id,asset_code,amount,entry_type,direction,operation_id,description,reference_number,created_at').order('created_at', { ascending: false }).limit(250),
     ])
-    if (a.error || o.error || l.error) throw new Error(a.error?.message || o.error?.message || l.error?.message)
+    if (a.error || o.error) throw new Error(a.error?.message || o.error?.message)
+    const allEntries: LedgerEntry[] = []
+    const pageSize = 1000
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from('fund_asset_ledger')
+        .select('id,asset_code,amount,entry_type,direction,operation_id,description,reference_number,created_at')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1)
+      if (error) throw error
+      allEntries.push(...((data || []) as LedgerEntry[]))
+      if (!data || data.length < pageSize) break
+    }
     setAssets(a.data || [])
     setOperations((o.data || []) as Operation[])
-    setEntries((l.data || []) as LedgerEntry[])
+    setEntries(allEntries)
     if (a.data?.length && !a.data.some(x => x.code === assetCode)) setAssetCode(a.data[0].code)
   }, [assetCode])
 
