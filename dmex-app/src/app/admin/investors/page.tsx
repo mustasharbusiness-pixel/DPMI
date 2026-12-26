@@ -34,11 +34,11 @@ export default function InvestorsPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, is_active')
       .eq('id', user.id)
       .single()
 
-    if (profileError || profile?.role !== 'admin') {
+    if (profileError || profile?.role !== 'admin' || profile.is_active === false) {
       router.replace('/')
       return
     }
