@@ -66,6 +66,52 @@ function InvestorProfileContent() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const [capitalAsset, setCapitalAsset] = useState<string>('XAU')
+  const [capitalAmount, setCapitalAmount] = useState('')
+  const [capitalNote, setCapitalNote] = useState('')
+  const [capitalBusy, setCapitalBusy] = useState(false)
+  const [capitalMessage, setCapitalMessage] = useState('')
+  const [capitalError, setCapitalError] = useState('')
+
+  async function reloadLedger() {
+    const rows: Entry[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data: ledger, error: ledgerError } = await supabase
+        .from('investor_asset_ledger')
+        .select('id, asset_code, amount, entry_type, direction, balance_category, description, created_at')
+        .eq('investor_id', id)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, from + 999)
+      if (ledgerError) break
+      rows.push(...((ledger || []) as Entry[]))
+      if (!ledger || ledger.length < 1000) break
+    }
+    setEntries(rows)
+  }
+
+  async function addCapital(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setCapitalBusy(true)
+    setCapitalError('')
+    setCapitalMessage('')
+    const { error: rpcError } = await supabase.rpc('admin_add_investor_capital', {
+      p_investor_id: id,
+      p_asset_code: capitalAsset,
+      p_amount: Number(capitalAmount),
+      p_description: capitalNote || null,
+    })
+    if (rpcError) {
+      setCapitalError(rpcError.message)
+    } else {
+      setCapitalMessage('Capital added to investor account.')
+      setCapitalAmount('')
+      setCapitalNote('')
+      await reloadLedger()
+    }
+    setCapitalBusy(false)
+  }
+
   useEffect(() => {
     let cancelled = false
 
@@ -223,6 +269,51 @@ function InvestorProfileContent() {
           </section>
         ))}
       </div>
+
+      <section className="mt-8 rounded-xl border border-[#c5a45e]/30 bg-[#10243b] p-6">
+        <h2 className="text-xl font-semibold text-[#d4b46a]">Add capital</h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Credits this investor&apos;s capital balance directly. Use this for initial funding or corrections;
+          investor-submitted deposits still go through the deposit requests queue.
+        </p>
+        <form onSubmit={addCapital} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <select
+            className="rounded-lg border border-slate-600 bg-[#071426] p-3"
+            value={capitalAsset}
+            onChange={(e) => setCapitalAsset(e.target.value)}
+          >
+            {ASSETS.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.name} ({a.code})
+              </option>
+            ))}
+          </select>
+          <input
+            className="rounded-lg border border-slate-600 bg-[#071426] p-3"
+            type="number"
+            min="0.000001"
+            step="any"
+            required
+            placeholder="Amount"
+            value={capitalAmount}
+            onChange={(e) => setCapitalAmount(e.target.value)}
+          />
+          <input
+            className="rounded-lg border border-slate-600 bg-[#071426] p-3 sm:col-span-2"
+            placeholder="Note (optional)"
+            value={capitalNote}
+            onChange={(e) => setCapitalNote(e.target.value)}
+          />
+          <button
+            disabled={capitalBusy}
+            className="rounded-lg bg-[#d4b46a] p-3 font-semibold text-[#071426] disabled:opacity-50 sm:col-span-2"
+          >
+            {capitalBusy ? 'Adding...' : 'Add capital'}
+          </button>
+        </form>
+        {capitalError && <p className="mt-3 text-sm text-red-400">{capitalError}</p>}
+        {capitalMessage && <p className="mt-3 text-sm text-green-400">{capitalMessage}</p>}
+      </section>
 
       <section className="mt-10 rounded-xl border border-slate-700 bg-[#10243b] p-6">
         <h2 className="text-xl font-semibold text-[#d4b46a]">Recent transactions</h2>
